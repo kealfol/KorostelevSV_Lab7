@@ -1,3 +1,17 @@
-from fastapi import APIRouter
+import time
 
-router = APIRouter()
+from fastapi import APIRouter, BackgroundTasks
+
+router = APIRouter(prefix="/notify", tags=["notifications"])
+
+
+def send_email(email: str, message: str):
+    # Имитация отправки email: настоящая почта не отправляется.
+    time.sleep(2)
+    print(f"Email sent to {email}: {message}", flush=True)
+
+
+@router.post("/email")
+async def notify_email(email: str, message: str, background_tasks: BackgroundTasks):
+    background_tasks.add_task(send_email, email, message)
+    return {"status": "email will be sent in background"}
