@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
@@ -6,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, HttpUrl
 
 from app.storage import create_task, get_task
 from app.tasks import sync_cpu_bound
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -20,7 +23,7 @@ class ProcessingRequest(BaseModel):
 def send_email(email: str, message: str):
     # Имитация отправки email: настоящая почта не отправляется.
     time.sleep(2)
-    print(f"Email sent to {email}: {message}", flush=True)
+    logger.info("Email sent to %s: %s", email, message)
 
 
 @router.post("/notify/email", tags=["notifications"])
@@ -33,6 +36,7 @@ async def notify_email(email: str, message: str, background_tasks: BackgroundTas
 async def start_processing(input_data: ProcessingRequest, request: Request):
     task_id = create_task()
     await request.app.state.task_queue.put((task_id, input_data.model_dump(mode="json")))
+    logger.info("Task %s enqueued", task_id)
     return {"task_id": task_id}
 
 

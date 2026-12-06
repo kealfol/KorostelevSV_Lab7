@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -7,18 +8,26 @@ from app.config import settings
 from app.routers import tasks_router, websocket_router
 from app.tasks import task_worker
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     task_queue = asyncio.Queue()
     app.state.task_queue = task_queue
     worker = asyncio.create_task(task_worker(task_queue))
+    logger.info("Task queue worker started")
     try:
         yield
     finally:
         worker.cancel()
         with suppress(asyncio.CancelledError):
             await worker
+        logger.info("Task queue worker stopped")
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
