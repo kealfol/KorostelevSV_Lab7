@@ -1,9 +1,10 @@
+import asyncio
 import time
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from app.storage import create_task, get_task
-from app.tasks import long_running_task
+from app.tasks import long_running_task, sync_cpu_bound
 
 router = APIRouter()
 
@@ -33,3 +34,9 @@ async def get_task_status(task_id: str):
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
+
+
+@router.post("/tasks/compute", tags=["long tasks"])
+async def compute_sync(data: dict):
+    result = await asyncio.to_thread(sync_cpu_bound, data)
+    return result
