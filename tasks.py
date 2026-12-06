@@ -1,10 +1,10 @@
 import asyncio
 import time
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from app.storage import create_task, get_task
-from app.tasks import long_running_task, sync_cpu_bound
+from app.tasks import sync_cpu_bound
 
 router = APIRouter()
 
@@ -22,9 +22,9 @@ async def notify_email(email: str, message: str, background_tasks: BackgroundTas
 
 
 @router.post("/tasks/process", tags=["long tasks"])
-async def start_processing(input_data: dict, background_tasks: BackgroundTasks):
+async def start_processing(input_data: dict, request: Request):
     task_id = create_task()
-    background_tasks.add_task(long_running_task, task_id, input_data)
+    await request.app.state.task_queue.put((task_id, input_data))
     return {"task_id": task_id}
 
 
